@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Личный кабинет — English Arena</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="header">
+    <div class="container header__inner">
+      <a href="index.html" class="logo">
+        <span class="logo__icon">EA</span>
+        <span class="logo__text">English Arena</span>
+      </a>
+      <nav class="nav">
+        <a href="index.html#modes" class="nav__link">Режимы</a>
+        <a href="duel.html" class="nav__link">Дуэли</a>
+        <a href="index.html#rating" class="nav__link">Рейтинг</a>
+      </nav>
+      <div id="headerAuthBlock"></div>
+    </div>
+  </header>
+
+  <section class="section profile-section">
+    <div class="container">
+      <h1 class="section__title" style="text-align: left;">Личный кабинет</h1>
+      
+      <div class="profile-grid">
+        
+        <!-- Левая колонка: Профиль -->
+        <aside class="profile-card">
+          <div class="profile-card__avatar" id="profileAvatar">?</div>
+          <h2 class="profile-card__name" id="profileName">Имя</h2>
+          <p class="profile-card__email" id="profileEmail">email</p>
+          
+          <!-- Блок статистики -->
+          <div class="profile-stats">
+            <div class="stat-box">
+              <span class="stat-box__value" id="statTournaments">0</span>
+              <span class="stat-box__label">Турниров</span>
+            </div>
+            <div class="stat-box">
+              <span class="stat-box__value" id="statBest">0</span>
+              <span class="stat-box__label">Лучший балл</span>
+            </div>
+          </div>
+
+          <!-- Блок ранга -->
+          <div class="profile-rank-box">
+            <p>Ваш лучший ранг</p>
+            <div id="profileRank">—</div>
+          </div>
+
+          <!-- Кнопка выхода -->
+          <button class="btn btn--danger btn--block" onclick="logout()">Выйти из аккаунта</button>
+        </aside>
+
+        <!-- Правая колонка: История -->
+        <main class="profile-content">
+          <div class="history-card">
+            <h3>История игр</h3>
+            <div id="historyList" class="history-list">
+              <!-- Сюда рендерится история -->
+            </div>
+          </div>
+        </main>
+
+      </div>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer__inner">
+      <div>
+        <a href="index.html" class="logo logo--small">
+          <span class="logo__icon">EA</span>
+          <span class="logo__text">English Arena</span>
+        </a>
+        <p class="footer__desc">Индивидуальный проект · Седалищев Оскар, 10 МИТ</p>
+      </div>
+      <div class="footer__links">
+        <a href="index.html">Главная</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // ===== ПРОВЕРКА АВТОРИЗАЦИИ =====
+    const currentUserEmail = localStorage.getItem('currentUser');
+    if (!currentUserEmail) {
+      window.location.href = 'auth.html';
+    }
+
+    const user = JSON.parse(localStorage.getItem('user_' + currentUserEmail));
+    const headerAuthBlock = document.getElementById('headerAuthBlock');
+
+    // Рендер шапки
+    if (headerAuthBlock) {
+      headerAuthBlock.innerHTML = `
+        <div class="user-profile" onclick="location.href='profile.html'" style="cursor: pointer;">
+          <div class="user-avatar">${user.name.charAt(0).toUpperCase()}</div>
+          <span>${user.name}</span>
+        </div>
+      `;
+    }
+
+    // ===== РЕНДЕР ПРОФИЛЯ =====
+    document.getElementById('profileName').textContent = user.name;
+    document.getElementById('profileEmail').textContent = user.email;
+    document.getElementById('profileAvatar').textContent = user.name.charAt(0).toUpperCase();
+
+    function logout() {
+      localStorage.removeItem('currentUser');
+      window.location.href = 'index.html';
+    }
+
+    // ===== ИСТОРИЯ ИГР =====
+    // В предыдущем шаге мы сохраняли рейтинг в 'leaderboard', но чтобы история была
+    // персональной, нужно сохранять логи. Пока будем брать из leaderboard.
+    
+    let leaderboard = JSON.parse(localStorage.getItem('leaderboard') || '[]');
+    let myGames = leaderboard.filter(game => game.email === currentUserEmail);
+
+    // Считаем статистику
+    document.getElementById('statTournaments').textContent = myGames.length;
+    
+    const profileRankEl = document.getElementById('profileRank');
+
+    if (myGames.length > 0) {
+      const bestScore = Math.max(...myGames.map(g => g.score));
+      document.getElementById('statBest').textContent = bestScore;
+      
+      // Ищем лучшую игру, чтобы взять её ранг
+      const bestGame = myGames.find(g => g.score === bestScore);
+      
+      if (bestGame && bestGame.rank) {
+        profileRankEl.innerHTML = `<span class="rank-badge rank-badge--${bestGame.rank.class} rank-badge--lg">${bestGame.rank.name}</span>`;
+      } else {
+        // Заглушка для старых записей, где не было ранга
+        let fallbackRank = bestScore >= 120 ? 'Платина' : (bestScore >= 90 ? 'Золото' : (bestScore >= 60 ? 'Серебро' : 'Бронза'));
+        let fallbackClass = fallbackRank === 'Платина' ? 'platinum' : (fallbackRank === 'Золото' ? 'gold' : (fallbackRank === 'Серебро' ? 'silver' : 'bronze'));
+        profileRankEl.innerHTML = `<span class="rank-badge rank-badge--${fallbackClass} rank-badge--lg">${fallbackRank}</span>`;
+      }
+    } else {
+      profileRankEl.innerHTML = `<span style="color: var(--text-muted); font-size: 14px;">Сыграйте турнир, чтобы получить ранг</span>`;
+    }
+
+    // Рендерим список
+    const historyList = document.getElementById('historyList');
+    
+    if (myGames.length === 0) {
+      historyList.innerHTML = '<p style="color: var(--text-muted);">Вы пока не сыграли ни одного турнира. <br><br> <a href="play.html?mode=tournament" class="btn btn--primary">Начать турнир</a></p>';
+    } else {
+      myGames.reverse().forEach(game => {
+        const date = new Date(game.date).toLocaleDateString('ru-RU', {
+          day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit'
+        });
+        
+        const item = document.createElement('div');
+        item.className = 'history-item';
+        item.innerHTML = `
+          <div>
+            <strong>Турнир</strong>
+            <div style="font-size: 13px; color: var(--text-muted);">${date}</div>
+          </div>
+          <div class="history-item__score">${game.score} баллов</div>
+        `;
+        historyList.appendChild(item);
+      });
+    }
+  </script>
+</body>
+</html>

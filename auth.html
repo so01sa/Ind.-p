@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Вход — English Arena</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="header">
+    <div class="container header__inner">
+      <a href="index.html" class="logo">
+        <span class="logo__icon">EA</span>
+        <span class="logo__text">English Arena</span>
+      </a>
+      <button class="btn btn--outline" onclick="location.href='index.html'">На главную</button>
+    </div>
+  </header>
+
+  <div class="auth-container">
+    <div class="auth-card">
+      <h2>Добро пожаловать</h2>
+      
+      <div class="auth-tabs">
+        <div class="auth-tab active" data-tab="login">Вход</div>
+        <div class="auth-tab" data-tab="register">Регистрация</div>
+      </div>
+
+      <!-- Форма входа -->
+      <form id="loginForm" class="auth-form active">
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="loginEmail" required placeholder="mail@example.com">
+        </label>
+        <label class="field">
+          <span>Пароль</span>
+          <input type="password" id="loginPassword" required placeholder="••••••••">
+        </label>
+        <button type="submit" class="btn btn--primary btn--block">Войти</button>
+        <p id="loginError" style="color: #ef4444; font-size: 14px; margin-top: 10px; text-align: center; display: none;"></p>
+      </form>
+
+      <!-- Форма регистрации -->
+      <form id="registerForm" class="auth-form">
+        <label class="field">
+          <span>Имя</span>
+          <input type="text" id="regName" required placeholder="Оскар">
+        </label>
+        <label class="field">
+          <span>Email</span>
+          <input type="email" id="regEmail" required placeholder="mail@example.com">
+        </label>
+        <label class="field">
+          <span>Пароль</span>
+          <input type="password" id="regPassword" required placeholder="••••••••">
+        </label>
+        <button type="submit" class="btn btn--primary btn--block">Создать аккаунт</button>
+        <p id="regError" style="color: #ef4444; font-size: 14px; margin-top: 10px; text-align: center; display: none;"></p>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // Переключение вкладок
+    document.querySelectorAll('.auth-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.auth-form').forEach(f => f.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.tab + 'Form').classList.add('active');
+      });
+    });
+
+    // Регистрация
+    document.getElementById('registerForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = document.getElementById('regName').value;
+      const email = document.getElementById('regEmail').value;
+      const password = document.getElementById('regPassword').value;
+      const errorEl = document.getElementById('regError');
+
+      // Проверка, есть ли уже такой пользователь
+      if (localStorage.getItem('user_' + email)) {
+        errorEl.textContent = 'Пользователь с таким email уже существует';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      // Сохраняем пользователя (в реальном проекте тут был бы сервер)
+      const user = { name, email, password };
+      localStorage.setItem('user_' + email, JSON.stringify(user));
+      
+      // Авторизуем
+      localStorage.setItem('currentUser', email);
+      window.location.href = 'index.html';
+    });
+
+    // Вход
+    document.getElementById('loginForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const email = document.getElementById('loginEmail').value;
+      const password = document.getElementById('loginPassword').value;
+      const errorEl = document.getElementById('loginError');
+
+      const stored = localStorage.getItem('user_' + email);
+      if (!stored) {
+        errorEl.textContent = 'Пользователь не найден';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      const user = JSON.parse(stored);
+      if (user.password !== password) {
+        errorEl.textContent = 'Неверный пароль';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      localStorage.setItem('currentUser', email);
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>
